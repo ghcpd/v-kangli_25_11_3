@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CollabDocs</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/milligram/1.4.1/milligram.min.css"
+      integrity="sha512-gaWSRBA66bM1ZsaAJ+lZeI7IuP89xDSHLVQQP4Jrped1IovnHgwlHGawEq+y3OC/YLXTr4Wr9PXgC7cNFMV0XA=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <style>
+      body {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 2rem 1rem 3rem;
+      }
+      .auth-card, .editor-card {
+        border: 1px solid #d0d0d0;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        background-color: #fff;
+        margin-bottom: 2rem;
+      }
+      textarea#editor {
+        width: 100%;
+        min-height: 280px;
+        resize: vertical;
+        font-family: "Fira Code", "Courier New", monospace;
+        font-size: 0.95rem;
+      }
+      .status-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+      }
+      .conflict-log {
+        max-height: 150px;
+        overflow-y: auto;
+        background: #fff7f7;
+        border: 1px solid #f0c4c4;
+        padding: 0.75rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+      }
+      .history-list {
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid #e0e0e0;
+        padding: 0.75rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        background: #fafafa;
+      }
+      .history-item {
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #dedede;
+      }
+      .history-item:last-child {
+        border-bottom: none;
+      }
+      .flash-messages li {
+        list-style: none;
+        padding: 0.5rem 0.75rem;
+        margin-bottom: 0.5rem;
+        border-radius: 4px;
+      }
+      .flash-messages li.error {
+        background: #ffecec;
+        color: #b20000;
+      }
+      .flash-messages li.success {
+        background: #e6ffed;
+        color: #227a38;
+      }
+      .subtle {
+        color: #616161;
+        font-size: 0.85rem;
+      }
+      .auth-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h2>CollabDocs</h2>
+      <p class="subtle">Real-time collaborative editing with conflict awareness</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash-messages">
+          {% for category, message in messages %}
+            <li class="{{ category }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% if current_user.is_authenticated %}
+    <section class="editor-card">
+      <div class="status-line">
+        <div>
+          <strong>Signed in as:</strong> {{ current_user.username }}
+        </div>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="button button-clear">Log out</button>
+        </form>
+      </div>
+
+      <div class="status-line" id="presence-line">
+        <div>
+          <strong id="presence-count">Currently online: 1</strong>
+        </div>
+        <div class="subtle">
+          Last synced: <span id="last-synced">never</span>
+        </div>
+      </div>
+
+      <label for="editor">Document</label>
+      <textarea id="editor" placeholder="Start typing to collaborate..."></textarea>
+
+      <h4>Conflict Monitor</h4>
+      <div class="conflict-log" id="conflict-log" data-empty="true">
+        <em>No conflicts detected yet.</em>
+      </div>
+
+      <h4>Version History (latest 10)</h4>
+      <div class="history-list" id="history-list">
+        {% if history %}
+          {% for entry in history %}
+            <div class="history-item">
+              <strong>{{ entry.username }}</strong>
+              <div class="subtle">{{ entry.timestamp }}</div>
+              <pre>{{ entry.summary }}</pre>
+            </div>
+          {% endfor %}
+        {% else %}
+          <em class="subtle">No history yet. Make an edit to see entries.</em>
+        {% endif %}
+      </div>
+    </section>
+    {% else %}
+    <section class="auth-card">
+      <h4>Welcome to CollabDocs</h4>
+      <p class="subtle">Register or sign in to start collaborating.</p>
+      <div class="auth-columns">
+        <div>
+          <h5>Create an account</h5>
+          <form method="post" action="{{ url_for('register') }}">
+            <label for="register-username">Username</label>
+            <input id="register-username" name="username" type="text" required />
+
+            <label for="register-password">Password</label>
+            <input id="register-password" name="password" type="password" required />
+
+            <button type="submit">Register</button>
+          </form>
+        </div>
+        <div>
+          <h5>Sign in</h5>
+          <form method="post" action="{{ url_for('login') }}">
+            <label for="login-username">Username</label>
+            <input id="login-username" name="username" type="text" required />
+
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" required />
+
+            <button type="submit">Log in</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <footer class="subtle">
+      <p>
+        Need help? Review the <code>requirements.txt</code> for dependencies and run
+        <code>python app.py</code> to launch locally. Use <code>run_test.sh</code> to execute the automated checks.
+      </p>
+    </footer>
+
+    {% if current_user.is_authenticated %}
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js" integrity="sha512-HEBrkBJ2CLmHPZFp6zXOsVDxAo0P5NdIZazIKAxGzP3DYZ9M2XL8aczqOlIzcC+/PHHCsnBlsVb4KgJOkj16Rw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+      <script>
+        window.__INITIAL_HISTORY__ = {{ history | tojson | safe }};
+      </script>
+      <script src="{{ url_for('static', filename='client.js') }}"></script>
+    {% endif %}
+  </body>
+</html>

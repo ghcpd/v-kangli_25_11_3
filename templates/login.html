@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CollabDocs – Login</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f0f4ff, #f9fafb);
+        }
+        main {
+            width: min(420px, 100%);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 18px 45px rgba(15, 34, 75, 0.12);
+            background: #fff;
+        }
+        .links {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>CollabDocs</h1>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <article role="alert">
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+            </article>
+        {% endif %}
+    {% endwith %}
+    <form method="post" action="{{ url_for('login') }}">
+        <label>
+            Username
+            <input type="text" name="username" required>
+        </label>
+        <label>
+            Password
+            <input type="password" name="password" required>
+        </label>
+        <button type="submit" class="contrast">Log in</button>
+    </form>
+    <div class="links">
+        <span>New here?</span>
+        <a href="{{ url_for('register') }}">Create an account</a>
+    </div>
+</main>
+</body>
+</html>

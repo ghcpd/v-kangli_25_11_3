@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CollabDocs – Collaborative Editor</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" crossorigin="anonymous"></script>
+    <style>
+        body {
+            background: #f7f9fb;
+            min-height: 100vh;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        #editor {
+            width: 100%;
+            min-height: 320px;
+            font-family: "Fira Code", monospace;
+            border-radius: 12px;
+            border: 1px solid #d0d7de;
+            padding: 1rem;
+            resize: vertical;
+            background: #fff;
+            transition: box-shadow 0.2s ease;
+        }
+        #editor.conflict {
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4);
+            background: linear-gradient(135deg, rgba(255, 235, 230, 0.9), #fff);
+        }
+        #conflict-banner {
+            display: none;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #b91c1c;
+            margin-bottom: 1rem;
+        }
+        #conflict-banner.active {
+            display: block;
+        }
+        .meta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        #version-history article {
+            margin-bottom: 1rem;
+        }
+        pre.diff {
+            max-height: 160px;
+            overflow: auto;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        .presence-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .presence-dot {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+        }
+        .history-container {
+            margin-top: 2rem;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        code.inline {
+            background: rgba(15, 23, 42, 0.05);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>CollabDocs</h1>
+            <p class="presence-indicator">
+                <span class="presence-dot"></span>
+                <span id="presence-count">Currently online: 1</span>
+            </p>
+        </div>
+        <nav>
+            <span class="contrast">Hi, {{ username }} 👋</span>
+            <a role="button" class="secondary" href="{{ url_for('logout') }}">Log out</a>
+        </nav>
+    </header>
+    <section>
+        <div id="conflict-banner"></div>
+        <textarea id="editor" placeholder="Start collaborating...">{{ initial_content }}</textarea>
+        <div class="meta">
+            <span>Version: <strong id="document-version">{{ version }}</strong></span>
+            <span>Last updated: <strong id="last-updated">just now</strong></span>
+        </div>
+    </section>
+    <section class="history-container">
+        <div class="history-header">
+            <h2>Recent activity</h2>
+            <button id="refresh-history" class="secondary">Refresh</button>
+        </div>
+        <div id="version-history">
+            {% for item in versions %}
+                <article>
+                    <header>
+                        <strong>{{ item.editor.username }}</strong>
+                        <small>{{ item.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC') }}</small>
+                    </header>
+                    <p>{{ item.summary }}</p>
+                    <details>
+                        <summary>Show diff</summary>
+                        <pre class="diff">{{ item.diff }}</pre>
+                    </details>
+                </article>
+            {% else %}
+                <p>No updates yet. You could be the first one to edit! 🚀</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+<script>
+    window.__COLLABDOCS__ = {
+        initialVersion: {{ version|int }},
+        historyEndpoint: "{{ url_for('history') }}",
+        currentUser: "{{ username }}"
+    };
+</script>
+<script src="{{ url_for('static', filename='client.js') }}"></script>
+</body>
+</html>
